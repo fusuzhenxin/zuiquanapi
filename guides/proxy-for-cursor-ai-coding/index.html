@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-root="../../">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Cursor用什么中转站？AI编程工具怎么接入 · 最全API中转站指南</title>
+<meta name="description" content="Cursor 可以继续用自带的 Pro 订阅（20 美元/月），也可以改填你自己的 API Key，Key 可以来自官方，也可以来自中转。想换模型或按量付费时，填自己的 Key 更灵活。"/>
+<meta name="keywords" content="API中转站,AI API中转站,大模型API中转,OpenAI API,Claude API,Gemini API,DeepSeek API,Qwen API,Kimi API,Codex API,API价格对比,API稳定性检测,AI API导航,大模型API导航"/>
+<link rel="canonical" href="https://www.priceai.top/guides/proxy-for-cursor-ai-coding"/>
+<meta property="og:title" content="Cursor用什么中转站？AI编程工具怎么接入 · 最全API中转站指南"/>
+<meta property="og:description" content="Cursor 可以继续用自带的 Pro 订阅（20 美元/月），也可以改填你自己的 API Key，Key 可以来自官方，也可以来自中转。想换模型或按量付费时，填自己的 Key 更灵活。"/>
+<meta property="og:url" content="https://www.priceai.top/guides/proxy-for-cursor-ai-coding"/>
+<meta property="og:site_name" content="最全API中转站导航"/>
+<meta property="og:locale" content="zh_CN"/>
+<meta property="og:type" content="website"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Cursor用什么中转站？AI编程工具怎么接入 · 最全API中转站指南"/>
+<meta name="twitter:description" content="Cursor 可以继续用自带的 Pro 订阅（20 美元/月），也可以改填你自己的 API Key，Key 可以来自官方，也可以来自中转。想换模型或按量付费时，填自己的 Key 更灵活。"/>
+<link rel="icon" href="../../favicon.ico"/>
+<link rel="stylesheet" href="../../css/site.css"/>
+<link rel="stylesheet" href="../../css/extra.css"/>
+</head>
+<body class="antialiased"><div id="veridrop-bar-spacer-static" aria-hidden="true" style="display:block;width:100%;height:46px;pointer-events:none"></div><style>@media(max-width:640px){#veridrop-bar-spacer-static{height:38px!important}}</style>
+<div hidden=""><!--$--><!--/$--></div><div class="mx-auto max-w-[720px] px-6 py-14 leading-relaxed max-[640px]:px-[18px]"><a class="text-sm text-brand no-underline" href="../index.html">← 返回指南目录</a><div class="mb-6 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400"><span>发布于 <!-- -->2026-07-07</span><span>最近更新于 <!-- -->2026-07-07</span><span>作者：最全 API 中转站导航</span></div><div><h1 class="mb-2 mt-4 text-3xl font-bold text-ink">Cursor用什么中转站？AI编程工具怎么接入API？</h1>
+<div class="my-6 rounded-xl border border-brand/30 bg-brand/5 p-5">
+<p class="mb-2 text-xs font-bold uppercase tracking-wider text-brand">TL;DR · 核心结论</p>
+<p class="my-3 leading-relaxed text-sub">Cursor 可以继续用自带的 Pro 订阅（20 美元/月），也可以改填你自己的 API Key，Key 可以来自官方，也可以来自中转。想换模型或按量付费时，填自己的 Key 更灵活。</p>
+<h2 class="mb-4 mt-10 text-xl font-bold text-ink">Cursor的两种模式</h2>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">模式一：Cursor Pro订阅</h3>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">月费$20（约150元）</li>
+<li class="pl-1">包含一定量的GPT-5.5和Claude Sonnet调用</li>
+<li class="pl-1">超出额度后需要等待或加钱</li>
+<li class="pl-1">优点：零配置，开箱即用</li>
+<li class="pl-1">缺点：模型选择有限，重度使用可能不够用</li>
+</ul>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">模式二：自带API Key</h3>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">在设置里填入你自己的API Key</li>
+<li class="pl-1">可以用官方Key，也可以用中转站Key</li>
+<li class="pl-1">无调用次数限制（只受余额限制）</li>
+<li class="pl-1">模型选择更自由</li>
+<li class="pl-1">适合重度用户或有中转站的人</li>
+</ul>
+<h2 class="mb-4 mt-10 text-xl font-bold text-ink">Cursor接入中转站的步骤</h2>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1"><strong class="text-ink">打开Cursor设置</strong>：<code class="rounded bg-slate-100 px-1 py-0.5 text-sm text-ink">Settings</code> → <code class="rounded bg-slate-100 px-1 py-0.5 text-sm text-ink">Models</code></li>
+<li class="pl-1"><strong class="text-ink">找到API配置区域</strong>：通常在"OpenAI API Key"或"Custom API"部分</li>
+<li class="pl-1"><strong class="text-ink">填入信息</strong>：</li>
+<li class="pl-1">Base URL：中转站给你的请求地址（如 <code class="rounded bg-slate-100 px-1 py-0.5 text-sm text-ink">https://api.xxx.com/v1</code>）</li>
+<li class="pl-1">API Key：中转站给你的密钥</li>
+<li class="pl-1"><strong class="text-ink">选择模型</strong>：在模型列表中勾选你要用的（GPT-5.5、claude-sonnet等）</li>
+<li class="pl-1"><strong class="text-ink">保存测试</strong>：发一条消息验证是否连通</li>
+</ul>
+<p class="my-3 leading-relaxed text-sub"><strong class="text-ink">注意</strong>：Base URL后面通常需要加 <code class="rounded bg-slate-100 px-1 py-0.5 text-sm text-ink">/v1</code>，不加可能连不上。</p>
+</div>
+<h2 class="mb-4 mt-10 text-xl font-bold text-ink">其他AI编程工具的接入方式</h2>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">Windsurf（Codeium）</h3>
+<p class="my-3 leading-relaxed text-sub">和Cursor类似，设置里可以填自定义API：</p>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">Settings → AI Provider → Custom</li>
+<li class="pl-1">填入Base URL和API Key</li>
+</ul>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">Cline（VSCode插件）</h3>
+<p class="my-3 leading-relaxed text-sub">Cline最灵活，支持多种接入方式：</p>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">直接填OpenAI兼容的API地址和Key</li>
+<li class="pl-1">可以随时切换不同的模型和中转站</li>
+<li class="pl-1">适合想频繁对比不同模型效果的人</li>
+</ul>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">Claude Code（命令行）</h3>
+<p class="my-3 leading-relaxed text-sub">通过cc-switch管理：</p>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">添加渠道 → 填入中转站信息</li>
+<li class="pl-1">可以同时配置多个渠道，按需切换</li>
+</ul>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">Codex（OpenAI官方）</h3>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">用GPT模型：填入中转站的地址和Key</li>
+<li class="pl-1">用国产模型：填入国产厂商的官方地址和Key，开启本地路由映射</li>
+</ul>
+<h2 class="mb-4 mt-10 text-xl font-bold text-ink">编程场景选站的特殊考虑</h2>
+<p class="my-3 leading-relaxed text-sub">AI编程和日常聊天对中转站的要求不同：</p>
+<table class="my-4 w-full border-collapse"><tbody>
+<tr><td class="border border-slate-200 px-3 py-2 text-sm">需求</td><td class="border border-slate-200 px-3 py-2 text-sm">聊天场景</td><td class="border border-slate-200 px-3 py-2 text-sm">编程场景</td></tr>
+<tr><td class="border border-slate-200 px-3 py-2 text-sm">响应速度</td><td class="border border-slate-200 px-3 py-2 text-sm">等几秒没关系</td><td class="border border-slate-200 px-3 py-2 text-sm">要快，慢了打断思路</td></tr>
+<tr><td class="border border-slate-200 px-3 py-2 text-sm">稳定性</td><td class="border border-slate-200 px-3 py-2 text-sm">偶尔掉线能接受</td><td class="border border-slate-200 px-3 py-2 text-sm">不能中断，否则丢失上下文</td></tr>
+<tr><td class="border border-slate-200 px-3 py-2 text-sm">上下文长度</td><td class="border border-slate-200 px-3 py-2 text-sm">几千Token够了</td><td class="border border-slate-200 px-3 py-2 text-sm">可能需要100K+Token</td></tr>
+<tr><td class="border border-slate-200 px-3 py-2 text-sm">并发量</td><td class="border border-slate-200 px-3 py-2 text-sm">一次一条</td><td class="border border-slate-200 px-3 py-2 text-sm">可能同时发多个请求</td></tr>
+<tr><td class="border border-slate-200 px-3 py-2 text-sm">Token消耗</td><td class="border border-slate-200 px-3 py-2 text-sm">很少</td><td class="border border-slate-200 px-3 py-2 text-sm">极大（编程是Token巨兽）</td></tr>
+</tbody></table>
+<p class="my-3 leading-relaxed text-sub"><strong class="text-ink">所以编程用户选站时，优先级应该是</strong>：稳定性 &gt; 速度 &gt; 价格</p>
+<h2 class="mb-4 mt-10 text-xl font-bold text-ink">不同预算的方案推荐</h2>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">月预算 &lt; 50元</h3>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">Cursor Free + DeepSeek API直连</li>
+<li class="pl-1">或 Cline + DeepSeek官方API</li>
+<li class="pl-1">国产模型编程能力已经不错，足够入门</li>
+</ul>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">月预算 50-200元</h3>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">Cursor Pro订阅（$20/月）</li>
+<li class="pl-1">或 中转站Claude Sonnet（0.5倍率）+ Cline</li>
+<li class="pl-1">编程质量明显提升</li>
+</ul>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">月预算 200-500元</h3>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">中转站Claude Sonnet（主力）+ DeepSeek（辅助）</li>
+<li class="pl-1">简单任务跑DeepSeek省钱，复杂任务上Claude</li>
+</ul>
+<h3 class="mb-2 mt-7 text-lg font-bold text-ink">月预算 500元以上</h3>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">Claude Max官方订阅（$100/月，不限量Claude）</li>
+<li class="pl-1">或 中转站大额充值享受折扣</li>
+<li class="pl-1">重度编程用户的最终形态</li>
+</ul>
+<h2 class="mb-4 mt-10 text-xl font-bold text-ink">常见问题</h2>
+<p class="my-3 leading-relaxed text-sub"><strong class="text-ink">Q：Cursor Pro和自己接Key可以同时用吗？</strong></p>
+<p class="my-3 leading-relaxed text-sub">A：可以。Cursor Pro额度用完后自动切到你自己的Key继续用。</p>
+<p class="my-3 leading-relaxed text-sub"><strong class="text-ink">Q：中转站的Key在Cursor里报错怎么办？</strong></p>
+<ul class="my-3 ml-5 list-disc space-y-1 text-sub">
+<li class="pl-1">检查Base URL是否加了 <code class="rounded bg-slate-100 px-1 py-0.5 text-sm text-ink">/v1</code></li>
+<li class="pl-1">检查Key是否复制完整（前后有无空格）</li>
+<li class="pl-1">确认中转站余额是否充足</li>
+<li class="pl-1">确认所选模型在中转站是否可用</li>
+</ul>
+<p class="my-3 leading-relaxed text-sub"><strong class="text-ink">Q：编程时用GPT还是Claude？</strong></p>
+<p class="my-3 leading-relaxed text-sub">A：2026年的共识是Claude Sonnet在编程方面整体更强，但DeepSeek Coder性价比极高。建议两者都试，用实际项目体感决定。</p>
+<p class="my-3 leading-relaxed text-sub"><strong class="text-ink">Q：一天编程大概花多少Token？</strong></p>
+<p class="my-3 leading-relaxed text-sub">A：轻度使用（偶尔问问）每天几万Token；中度使用（持续编程几小时）几百万Token；重度使用（跑大项目）上千万Token。</p>
+<p class="my-3 leading-relaxed text-sub">想找适合编程场景的中转站，在 <a href="../../index.html" target="_blank" rel="noopener noreferrer" class="text-brand underline">priceai.top</a> 可以按稳定性和Claude支持情况筛选。</p>
+<hr class="my-8 border-slate-200" />
+<p class="my-3 leading-relaxed text-sub">本文由 priceai.top 改写说明。表格和具体数字仍是公开页面上的原文，充值前请再向站点核对。</p></div><hr class="my-10 border-slate-200"/><h2 class="mb-6 text-xl font-bold">常见问题</h2><div class="space-y-5"><details class="group rounded-xl border border-slate-200 bg-white"><summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-ink hover:text-brand">API 比网页版贵吗？</summary><div class="border-t border-slate-100 px-5 pb-4 pt-3 text-sm leading-relaxed text-sub">不一定。网页版多是包月，例如 ChatGPT Plus 约 20 美元一个月；API 按用量扣费。聊得少时，API 一个月可能只要几元。编程、反复改代码时，按量账单可能超过包月。</div></details><details class="group rounded-xl border border-slate-200 bg-white"><summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-ink hover:text-brand">用 API 需要会编程吗？</summary><div class="border-t border-slate-100 px-5 pb-4 pt-3 text-sm leading-relaxed text-sub">日常使用不用先会编程。Cherry Studio、ChatBox、Cursor、NextChat 这类客户端，填上地址和 Key 就能聊。只有要把模型接到自己的程序里，才需要写调用代码。</div></details><details class="group rounded-xl border border-slate-200 bg-white"><summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-ink hover:text-brand">中转站和官方 API 有什么区别？</summary><div class="border-t border-slate-100 px-5 pb-4 pt-3 text-sm leading-relaxed text-sub">官方 API 由模型厂商直接提供，通常更稳，也更少经手第三方，但常常要自行解决网络和外币支付。中转站代为转发，价格往往更低，同时可能掺水、关站，或接触到你的请求内容。对照说明见本站《什么是 API 中转站》。</div></details><details class="group rounded-xl border border-slate-200 bg-white"><summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-ink hover:text-brand">AI API 中转站怎么选？</summary><div class="border-t border-slate-100 px-5 pb-4 pt-3 text-sm leading-relaxed text-sub">可以按五件事看：在线率和响应、倍率是否写清楚、有没有你要用的模型、支不支持支付宝或微信、投票和点击是否长期有人用。这些栏位在 priceai.top 的站点卡片上都能看到，数字来自收录时的公开信息。</div></details><details class="group rounded-xl border border-slate-200 bg-white"><summary class="cursor-pointer px-5 py-4 text-sm font-semibold text-ink hover:text-brand">API 充值安全吗？会不会被骗？</summary><div class="border-t border-slate-100 px-5 pb-4 pt-3 text-sm leading-relaxed text-sub">有风险。更稳妥的做法是先充 10 到 20 元试调用，优先选能用支付宝或微信的站，再看它运营了多久、退款怎么写。priceai.top 上的投票和可用性，只能帮助筛选，不能保证余额安全。</div></details></div><div class="mt-10 rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-sub"><p class="mb-1 font-bold text-ink">最全 API 中转站导航</p><p class="m-0">priceai.top 整理公开页面上的站点、价格和可用性。表格中的数字沿用原文，不另作推算。</p></div><div class="mt-6"><a class="text-sm text-brand no-underline" href="../index.html">← 返回指南目录</a></div></div><!--$--><!--/$--><dialog aria-labelledby="region-notice-title" aria-describedby="region-notice-description" class="fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[560px] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white p-0 text-ink shadow-2xl backdrop:bg-zinc-950/85 backdrop:backdrop-blur-[32px]"><div class="border-b border-slate-200 px-5 py-5 sm:px-7"><p class="m-0 text-xs font-semibold text-brand">最全 API 中转站导航</p><h2 id="region-notice-title" tabindex="-1" autofocus="" class="mb-0 mt-2 text-xl font-bold outline-none">地区限制与使用说明</h2></div><div id="region-notice-description" class="space-y-4 px-5 py-5 text-sm leading-7 text-sub sm:px-7"><p class="m-0"><strong class="font-semibold text-ink">本站的服务范围不包括中国大陆地区。</strong>是否适用这一限制，应以个人的实际所在地、常住地区和主要使用场所为准；代表企业或其他组织使用时，还需结合主体注册地判断。属于受限范围的用户，请勿继续使用。</p><p class="m-0">使用本站前，请自行确认账号条件和业务用途符合适用法律及有关平台要求。本站及所收录链接不得被用作绕开网络访问管理或其他监管规定的途径；因不符合上述要求而引发的后果，使用者应依法承担相应责任。</p></div><div class="border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-7"><label class="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm text-sub"><input type="checkbox" class="h-4 w-4 shrink-0 accent-brand"/>30 天内不再提示</label><div class="mt-3 grid grid-cols-1 gap-3 min-[360px]:grid-cols-[1fr_1.4fr]"><button type="button" class="min-h-11 cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-sub hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">离开本站</button><button type="button" class="min-h-11 cursor-pointer rounded-md border border-brand bg-brand px-3 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">我已阅读并了解</button></div></div></dialog>
+<script src="../../js/app.js?v=5"></script>
+<script src="../../js/shared.js" defer></script>
+</body>
+</html>

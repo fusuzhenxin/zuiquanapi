@@ -1,0 +1,4 @@
+.vercel
+.env*
+private/
+server.py

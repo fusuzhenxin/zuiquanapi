@@ -1,26 +1,12 @@
 (function () {
-  var ORIGIN = "https://www.zuiquanapi.com";
-  var SITES = window.SITES || [];
-  var SPONSORED = window.SPONSORED || [];
-  var BOOT = window.BOOT || {};
-  var votes = BOOT.votes || {};
-  var statusMap = BOOT.status || {};
-  var userVotes = {};
-  try {
-    userVotes = JSON.parse(localStorage.getItem("zq-user-votes") || "{}");
-  } catch (err) {
-    userVotes = {};
+  var root = document.documentElement.getAttribute("data-root") || "";
+  function abs(path) {
+    return root + String(path || "").replace(/^\//, "");
   }
-
-  var PROVIDERS = {
-    openai: { label: "OpenAI", statusUrl: "https://status.openai.com/" },
-    anthropic: { label: "Claude", statusUrl: "https://status.claude.com/" },
-    gemini: { label: "Gemini", statusUrl: "https://aistudio.google.com/status" },
-    moonshot: { label: "Kimi", statusUrl: "https://status.moonshot.cn/" },
-    xai: { label: "xAI/Grok", statusUrl: "https://status.x.ai/" },
-    deepseek: { label: "DeepSeek", statusUrl: "https://status.deepseek.com/" }
-  };
-
+  function onReady(fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn);
+    else fn();
+  }
   function esc(value) {
     return String(value == null ? "" : value)
       .replace(/&/g, "&amp;")
@@ -28,649 +14,497 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
-
-  function fmt(value) {
-    var number = Number(value);
-    return Number.isFinite(number) ? number.toLocaleString("zh-CN") : "-";
+  function num(value) {
+    var n = Number(value);
+    return Number.isFinite(n) ? n : 0;
   }
-
-  function withUnit(value, unit) {
-    if (value == null || value === "") return "-";
-    var number = Number(value);
-    if (!Number.isFinite(number)) return "-";
-    return number.toLocaleString("zh-CN") + unit;
+  function fmt(value, suffix) {
+    if (value === null || value === undefined || value === "") return "-";
+    var n = Number(value);
+    if (!Number.isFinite(n)) return "-";
+    return n.toLocaleString("zh-CN") + (suffix || "");
   }
-
-  function goUrl(id, extra) {
-    var query = new URLSearchParams(extra || {});
-    return ORIGIN + "/go/" + id + "?" + query.toString();
+  function data() {
+    return window.ZQ || null;
   }
-
-  function detailPath(id) {
-    var path = String(location.pathname || "").replace(/\\/g, "/");
-    if (/\/site\/[^/]+\.html$/i.test(path)) return id + ".html";
-    if (/\/guides\//i.test(path)) return "../site/" + id + ".html";
-    return "site/" + id + ".html";
-  }
-
-  function visitUrl(site) {
-    if (site && /^https?:\/\//i.test(site.url || "")) return site.url;
-    return goUrl(site.id, { traffic: "detail" });
-  }
-
-  function directUrl(id) {
-    var lists = [window.SITES || [], window.SPONSORED || [], window.FEATURED || []];
-    var number = Number(id);
-    for (var i = 0; i < lists.length; i++) {
-      var list = lists[i];
-      for (var j = 0; j < list.length; j++) {
-        if (Number(list[j].id) === number && /^https?:\/\//i.test(list[j].url || "")) return list[j].url;
-      }
-    }
-    return goUrl(number, { traffic: "card" });
-  }
-
   function siteById(id) {
-    id = Number(id);
-    for (var i = 0; i < SITES.length; i++) {
-      if (Number(SITES[i].id) === id) return SITES[i];
+    var z = data();
+    if (!z) return null;
+    id = String(id);
+    for (var i = 0; i < z.sites.length; i++) {
+      if (String(z.sites[i].id) === id) return z.sites[i];
     }
     return null;
   }
-
-  function voteOf(id) {
-    var row = votes[id] || votes[String(id)] || { up: 0, down: 0 };
-    var up = Number(row.up) || 0;
-    var down = Number(row.down) || 0;
-    var mine = userVotes[id] || userVotes[String(id)];
-    return { up: up, down: down, mine: mine || "" };
-  }
-
-  function statusOf(id) {
-    return statusMap[id] || statusMap[String(id)] || null;
-  }
-
-  function saveUserVotes() {
-    localStorage.setItem("zq-user-votes", JSON.stringify(userVotes));
-  }
-
-  function renderVotes(root) {
-    var cards;
-    if (root && root.matches && root.matches('a[data-votable="1"]')) cards = [root];
-    else cards = (root || document).querySelectorAll('a[data-votable="1"]');
-    cards.forEach(function (card) {
-      var slot = card.querySelector('[data-slot="vote"]');
-      if (!slot) return;
-      var id = card.dataset.siteId;
-      var vote = voteOf(id);
-      var net = vote.up - vote.down;
-      var upClass = vote.mine === "up"
-        ? "border-emerald-500 text-emerald-600 bg-emerald-500/10"
-        : "border-slate-300 bg-white text-slate-700";
-      var downClass = vote.mine === "down"
-        ? "border-red-500 text-red-600 bg-red-500/10"
-        : "border-slate-300 bg-white text-slate-700";
-      var netClass = net > 0 ? "text-emerald-600" : net < 0 ? "text-red-600" : "text-slate-500";
-      var disabled = vote.mine ? ' disabled style="opacity:.55;cursor:not-allowed"' : "";
-      slot.innerHTML =
-        '<div class="flex items-center gap-2 flex-wrap" data-vote-root>' +
-        '<button type="button" data-vote="up" class="cursor-pointer rounded-[10px] border px-2 py-1 text-xs font-bold ' + upClass + '"' + disabled + ">👍 " + vote.up + "</button>" +
-        '<button type="button" data-vote="down" class="cursor-pointer rounded-[10px] border px-2 py-1 text-xs font-bold ' + downClass + '"' + disabled + ">👎 " + vote.down + "</button>" +
-        '<span class="text-xs font-bold ' + netClass + '">' + (net > 0 ? "+" : "") + net + "</span>" +
-        "</div>";
-    });
-  }
-
-  function statusBadge(row) {
-    if (!row) {
-      return '<span class="inline-flex items-center gap-1 rounded-full bg-slate-400/15 px-2 py-1 text-[11px] text-slate-500">○ 无监控</span>';
+  function labelOf(site) {
+    if (site.section_name || site.subcategory_name) {
+      var direct = [site.section_name, site.subcategory_name].filter(Boolean).join(" · ");
+      if (direct) return direct;
     }
-    if (row.online === 1 || row.online === true || row.online === "1") {
-      return '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-600">● 在线</span>';
+    var z = data();
+    var row = z && z.labels ? z.labels[String(site.subcategory_id)] : null;
+    if (!row) return "未分类";
+    return [row.section, row.subcategory].filter(Boolean).join(" · ") || "未分类";
+  }
+  function logoHtml(site, cls) {
+    var logo = site.logo || "";
+    if (/^https?:\/\//i.test(logo) || /^assets\//.test(logo) || /^\.\.\/|^[a-z0-9]/.test(logo) && /\.(png|jpe?g|gif|webp|svg|ico)$/i.test(logo)) {
+      var src = /^https?:\/\//i.test(logo) ? logo : abs(logo);
+      return '<img src="' + esc(src) + '" alt="" class="' + cls + '" referrerpolicy="no-referrer"/>';
     }
-    if (row.online === 0 || row.online === false || row.online === "0") {
-      return '<span class="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-1 text-[11px] font-semibold text-red-600">○ 离线</span>';
-    }
-    return '<span class="inline-flex items-center gap-1 rounded-full bg-slate-400/15 px-2 py-1 text-[11px] text-slate-500">○ 无监控</span>';
+    return esc(logo || "?");
   }
 
-  function renderStatus(root) {
-    (root || document).querySelectorAll("a[data-site-id]").forEach(function (card) {
-      var slot = card.querySelector('[data-slot="status"]');
-      if (!slot || slot.dataset.ready === "1") return;
-      var row = statusOf(card.dataset.siteId);
-      if (!row && !slot.classList.contains("ml-auto")) {
-        slot.innerHTML = statusBadge(null);
-      } else if (row || slot.classList.contains("ml-auto")) {
-        slot.innerHTML = statusBadge(row);
+  function setupNotice() {
+    var path = location.pathname.replace(/\\/g, "/");
+    if (/\/(admin|dashboard|api|go|disclaimer)(\/|$)/.test(path)) return;
+    var dialog = document.querySelector('dialog[aria-labelledby="region-notice-title"]');
+    if (!dialog || dialog.dataset.bound) return;
+    dialog.dataset.bound = "1";
+    var key = "zq_region_notice_2026_09_12";
+    try {
+      var until = Number(localStorage.getItem(key));
+      if (until > Date.now() && until <= Date.now() + 2592000000) return;
+    } catch (err) {}
+    var box = dialog.querySelector('input[type="checkbox"]');
+    dialog.addEventListener("cancel", function (event) { event.preventDefault(); });
+    dialog.querySelectorAll("button").forEach(function (button) {
+      var text = (button.textContent || "").trim();
+      if (text === "离开本站") {
+        button.addEventListener("click", function () { location.replace("about:blank"); });
+      } else if (text === "我已阅读并了解") {
+        button.addEventListener("click", function () {
+          if (box && box.checked) {
+            try { localStorage.setItem(key, String(Date.now() + 2592000000)); } catch (err) {}
+          }
+          if (dialog.open) dialog.close();
+        });
       }
-      slot.dataset.ready = "1";
+    });
+    try { dialog.showModal(); document.body.style.overflow = "hidden"; } catch (err) {}
+    dialog.addEventListener("close", function () { document.body.style.overflow = ""; });
+  }
+
+  function setupExplain() {
+    var modal = document.getElementById("explain-modal");
+    if (!modal) return;
+    function close() { modal.hidden = true; }
+    document.querySelectorAll("button").forEach(function (button) {
+      if ((button.textContent || "").trim() === "说明") {
+        button.addEventListener("click", function () { modal.hidden = false; });
+      }
+    });
+    modal.addEventListener("click", function (event) {
+      if (event.target === modal) close();
+    });
+    modal.querySelectorAll("[data-explain-close]").forEach(function (button) {
+      button.addEventListener("click", close);
     });
   }
 
-  function renderMonitors(root) {
-    (root || document).querySelectorAll("a[data-site-id]").forEach(function (card) {
-      var slot = card.querySelector('[data-slot="monitor"]');
-      if (!slot || slot.dataset.ready === "1") return;
-      var row = statusOf(card.dataset.siteId);
-      if (!row) return;
-      slot.dataset.ready = "1";
-      slot.innerHTML =
-        '<button type="button" data-toggle class="mt-1 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-brand/10 px-2.5 py-1.5 text-xs font-bold text-brand">📊 监控详情</button>' +
+  function paintStats() {
+    var z = data();
+    if (!z || !z.global) return;
+    var g = z.global;
+    function setText(sel, text) {
+      var node = document.querySelector(sel);
+      if (node) node.textContent = text;
+    }
+    function pair(name, primary, alternate) {
+      var node = document.querySelector('[data-stat="' + name + '"]');
+      if (!node) return;
+      node.textContent = primary;
+      node.dataset.primary = primary;
+      node.dataset.alternate = alternate;
+      if (node.dataset.switchReady) return;
+      node.dataset.switchReady = "1";
+      node.tabIndex = 0;
+      node.title = "悬停查看总量";
+      node.classList.add("rounded-md", "px-1", "transition-all", "duration-200", "hover:bg-slate-100", "hover:text-brand", "focus:bg-slate-100", "focus:text-brand", "focus:outline-none");
+      node.addEventListener("mouseenter", function () { node.textContent = node.dataset.alternate; });
+      node.addEventListener("mouseleave", function () { node.textContent = node.dataset.primary; });
+      node.addEventListener("focus", function () { node.textContent = node.dataset.alternate; });
+      node.addEventListener("blur", function () { node.textContent = node.dataset.primary; });
+    }
+    pair("uv", "今日访问: " + num(g.todayUv).toLocaleString("zh-CN"), "总访问: " + num(g.totalUv).toLocaleString("zh-CN"));
+    pair("clicks", "有效跳转: " + num(g.todayClicks).toLocaleString("zh-CN"), "总跳转: " + num(g.totalClicks).toLocaleString("zh-CN"));
+    setText('[data-stat="online"]', "在线网站: " + g.online);
+    setText('[data-stat="checks"]', "检查: " + num(g.totalChecks).toLocaleString("zh-CN"));
+    var uptimes = Object.keys(z.status || {}).map(function (key) { return z.status[key]; }).filter(function (row) {
+      return row && row.uptime !== null;
+    }).map(function (row) { return Number(row.uptime); }).filter(function (value) { return Number.isFinite(value); });
+    if (uptimes.length) {
+      var avg = uptimes.reduce(function (sum, value) { return sum + value; }, 0) / uptimes.length;
+      setText('[data-stat="uptime"]', "可用率: " + avg.toFixed(2) + "%");
+    }
+    var votes = document.querySelector('[data-stat="votes"]');
+    if (votes) {
+      var total = votes.querySelector("[data-votes-total]");
+      var up = votes.querySelector("[data-votes-up]");
+      var down = votes.querySelector("[data-votes-down]");
+      if (total) total.textContent = "投票: " + num(g.totalVotes).toLocaleString("zh-CN");
+      if (up) up.textContent = "👍 " + num(g.totalUp).toLocaleString("zh-CN");
+      if (down) down.textContent = "👎 " + num(g.totalDown).toLocaleString("zh-CN");
+    }
+    var bar = document.getElementById("official-status");
+    var names = {
+      openai: ["OpenAI", "https://status.openai.com/"],
+      anthropic: ["Claude", "https://status.claude.com/"],
+      gemini: ["Gemini", "https://aistudio.google.com/status"],
+      moonshot: ["Kimi", "https://status.moonshot.cn/"],
+      xai: ["xAI/Grok", "https://status.x.ai/"],
+      deepseek: ["DeepSeek", "https://status.deepseek.com/"]
+    };
+    if (bar && z.official && z.official.length) {
+      bar.classList.remove("hidden");
+      bar.classList.add("flex");
+      bar.innerHTML = z.official.map(function (row) {
+        var meta = names[row.provider] || [row.provider, ""];
+        var dot = row.status === "degraded" ? "bg-amber-400" : row.online ? "bg-emerald-500" : "bg-red-500";
+        var note = row.status === "degraded" ? '<span class="text-amber-600">（降级）</span>' : row.online ? "" : '<span class="text-red-600">（异常）</span>';
+        var inner = '<span class="inline-block h-2 w-2 shrink-0 rounded-full ' + dot + '"></span>' + esc(meta[0]) + note;
+        if (meta[1]) {
+          return '<a href="' + esc(meta[1]) + '" target="_blank" rel="noopener noreferrer" title="查看 ' + esc(meta[0]) + ' 官方状态页" class="inline-flex items-center gap-1.5 text-sub no-underline hover:text-brand">' + inner + "</a>";
+        }
+        return '<span class="inline-flex items-center gap-1.5">' + inner + "</span>";
+      }).join("");
+    }
+  }
+
+  function paintCard(anchor) {
+    var z = data();
+    if (!z) return;
+    var id = anchor.getAttribute("data-site-id");
+    var status = z.status ? z.status[id] : null;
+    var slotStatus = anchor.querySelector('[data-slot="status"]');
+    if (slotStatus) {
+      if (!status) {
+        slotStatus.innerHTML = '<span class="inline-flex items-center gap-1 rounded-full bg-slate-400/15 px-2 py-1 text-[11px] text-slate-500">○ 无监控</span>';
+      } else if (status.online) {
+        slotStatus.innerHTML = '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-600">● 在线</span>';
+      } else {
+        slotStatus.innerHTML = '<span class="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-1 text-[11px] font-semibold text-red-600">○ 离线</span>';
+      }
+    }
+    var voteSlot = anchor.querySelector('[data-slot="vote"]');
+    if (voteSlot && anchor.getAttribute("data-votable") === "1") {
+      var vote = (z.votes && z.votes[id]) || { up: 0, down: 0 };
+      var net = num(vote.up) - num(vote.down);
+      var netClass = net > 0 ? "text-emerald-600" : net < 0 ? "text-red-600" : "text-slate-500";
+      voteSlot.innerHTML = '<div class="flex items-center gap-2 flex-wrap" data-vote-root>' +
+        '<button type="button" data-vote="up" class="cursor-pointer rounded-[10px] border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700">👍 ' + num(vote.up) + '</button>' +
+        '<button type="button" data-vote="down" class="cursor-pointer rounded-[10px] border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700">👎 ' + num(vote.down) + '</button>' +
+        '<span class="text-xs font-bold ' + netClass + '">' + (net > 0 ? "+" : "") + net + "</span></div>";
+      voteSlot.querySelectorAll("button").forEach(function (button) {
+        button.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+        });
+      });
+    }
+    var monitor = anchor.querySelector('[data-slot="monitor"]');
+    if (monitor && !monitor.dataset.ready) {
+      if (!status) return;
+      monitor.dataset.ready = "1";
+      var uptime = status.uptime == null ? "-" : status.uptime;
+      var avg = status.avgMs == null ? "-" : status.avgMs;
+      var latest = status.ms == null ? "-" : status.ms;
+      monitor.innerHTML = '<button type="button" data-toggle class="mt-1 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-brand/10 px-2.5 py-1.5 text-xs font-bold text-brand">📊 监控详情</button>' +
         '<div data-panel class="mt-2 hidden rounded-[10px] border border-slate-200 bg-slate-50 p-2.5">' +
         '<div class="flex gap-2">' +
-        '<div class="flex-1 rounded-lg border border-slate-200 bg-white p-1.5 text-center"><div class="text-sm font-bold">' + withUnit(row.uptime, "%") + '</div><div class="text-[11px] text-slate-500">7天可用率</div></div>' +
-        '<div class="flex-1 rounded-lg border border-slate-200 bg-white p-1.5 text-center"><div class="text-sm font-bold">' + withUnit(row.avgMs != null ? row.avgMs : row.avg_ms, "ms") + '</div><div class="text-[11px] text-slate-500">平均响应</div></div>' +
-        '<div class="flex-1 rounded-lg border border-slate-200 bg-white p-1.5 text-center"><div class="text-sm font-bold">' + withUnit(row.ms != null ? row.ms : row.latestMs, "ms") + '</div><div class="text-[11px] text-slate-500">最新响应</div></div>' +
-        "</div>" +
-        '<div data-timeline class="mt-2 flex h-3 gap-px"><span class="text-[11px] text-slate-400">展开后加载…</span></div>' +
-        "</div>";
-    });
-  }
-
-  function renderOpenLinks(root) {
-    (root || document).querySelectorAll("a[data-site-id]").forEach(function (card) {
-      if (card.querySelector("[data-open-site]")) return;
-      var href = card.getAttribute("href") || "";
-      if (/^https?:\/\//i.test(href)) return;
-      if (!/\d+\.html(?:$|[?#])/i.test(href)) return;
-      var button = document.createElement("button");
-      button.type = "button";
-      button.setAttribute("data-open-site", directUrl(card.dataset.siteId));
-      button.className = "relative mt-1 inline-flex w-fit shrink-0 cursor-pointer items-center rounded-lg border border-brand/30 bg-white px-2.5 py-1 text-xs font-bold text-brand hover:border-brand hover:bg-brand/10";
-      button.textContent = "打开站点";
-      card.appendChild(button);
-    });
-  }
-
-  function hydrate(root) {
-    renderVotes(root);
-    renderStatus(root);
-    renderMonitors(root);
-    renderOpenLinks(root);
-    bindLogoFallback(root);
-  }
-
-  document.addEventListener("click", function (event) {
-    var openBtn = event.target.closest("[data-open-site]");
-    if (openBtn) {
-      event.preventDefault();
-      event.stopPropagation();
-      var url = openBtn.getAttribute("data-open-site");
-      if (!url) return;
-      var tab = window.open(url, "_blank", "noopener,noreferrer");
-      if (tab) tab.opener = null;
-      return;
-    }
-    var voteBtn = event.target.closest("[data-vote]");
-    if (voteBtn) {
-      event.preventDefault();
-      event.stopPropagation();
-      var card = voteBtn.closest("a[data-site-id]");
-      if (!card || voteBtn.disabled) return;
-      var id = String(card.dataset.siteId);
-      if (userVotes[id]) return;
-      var kind = voteBtn.dataset.vote;
-      var row = votes[id] || votes[Number(id)] || { up: 0, down: 0 };
-      row = { up: Number(row.up) || 0, down: Number(row.down) || 0 };
-      row[kind] += 1;
-      votes[id] = row;
-      userVotes[id] = kind;
-      saveUserVotes();
-      renderVotes(card);
-      bumpGlobal(kind);
-      return;
-    }
-    var toggle = event.target.closest("[data-toggle]");
-    if (toggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      var panel = toggle.parentElement.querySelector("[data-panel]");
-      if (!panel) return;
-      panel.classList.toggle("hidden");
-      if (!panel.classList.contains("hidden")) {
-        loadTimeline(panel, toggle.closest("a[data-site-id]").dataset.siteId);
-      }
-    }
-  });
-
-  function loadTimeline(panel, id) {
-    var box = panel.querySelector("[data-timeline]");
-    if (!box || box.dataset.loaded === "1") return;
-    box.dataset.loaded = "1";
-    fetch(ORIGIN + "/api/site-checks?site_id=" + encodeURIComponent(id))
-      .then(function (res) { return res.ok ? res.json() : Promise.reject(); })
-      .then(function (data) {
-        var checks = data.checks || [];
-        if (!checks.length) {
-          box.innerHTML = '<span class="text-[11px] text-slate-400">暂无数据</span>';
-          return;
-        }
-        box.innerHTML = checks.map(function (item) {
-          var when = new Date(item.checkedAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-          var title = when + " · " + (item.online ? "正常" : "异常") + (item.ms ? " · " + item.ms + "ms" : "");
-          return '<div class="timeline-segment ' + (item.online ? "segment-online" : "segment-offline") + '" title="' + esc(title) + '"></div>';
-        }).join("");
-      })
-      .catch(function () {
-        box.innerHTML = '<span class="text-[11px] text-slate-400">暂无数据</span>';
+        '<div class="flex-1 rounded-lg border border-slate-200 bg-white p-1.5 text-center"><div class="text-sm font-bold">' + esc(uptime) + '%</div><div class="text-[11px] text-slate-500">7天可用率</div></div>' +
+        '<div class="flex-1 rounded-lg border border-slate-200 bg-white p-1.5 text-center"><div class="text-sm font-bold">' + esc(avg) + 'ms</div><div class="text-[11px] text-slate-500">平均响应</div></div>' +
+        '<div class="flex-1 rounded-lg border border-slate-200 bg-white p-1.5 text-center"><div class="text-sm font-bold">' + esc(latest) + 'ms</div><div class="text-[11px] text-slate-500">最新响应</div></div>' +
+        '</div><div data-timeline class="mt-2 flex h-3 gap-px"><span class="text-[11px] text-slate-400">展开后加载…</span></div></div>';
+      var toggle = monitor.querySelector("[data-toggle]");
+      var panel = monitor.querySelector("[data-panel]");
+      toggle.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        panel.classList.toggle("hidden");
       });
-  }
-
-  function globalBag() {
-    return BOOT.global || BOOT.stats || {};
-  }
-
-  function setStat(name, primary, alternate) {
-    var el = document.querySelector('[data-stat="' + name + '"]');
-    if (!el) return;
-    el.textContent = primary;
-    if (!alternate) return;
-    el.dataset.primary = primary;
-    el.dataset.alternate = alternate;
-    el.title = "悬停查看总量";
-    el.tabIndex = 0;
-    el.classList.add("rounded-md", "px-1", "transition-all", "duration-200", "hover:bg-slate-100", "hover:text-brand");
-    el.addEventListener("mouseenter", function () { el.textContent = el.dataset.alternate; });
-    el.addEventListener("mouseleave", function () { el.textContent = el.dataset.primary; });
-    el.addEventListener("focus", function () { el.textContent = el.dataset.alternate; });
-    el.addEventListener("blur", function () { el.textContent = el.dataset.primary; });
-  }
-
-  function bumpGlobal(kind) {
-    var bag = globalBag();
-    if (bag.totalVotes != null) bag.totalVotes = Number(bag.totalVotes) + 1;
-    if (kind === "up" && bag.totalUp != null) bag.totalUp = Number(bag.totalUp) + 1;
-    if (kind === "down" && bag.totalDown != null) bag.totalDown = Number(bag.totalDown) + 1;
-    var box = document.querySelector('[data-stat="votes"]');
-    if (!box) return;
-    var total = box.querySelector("[data-votes-total]");
-    var up = box.querySelector("[data-votes-up]");
-    var down = box.querySelector("[data-votes-down]");
-    if (total) total.textContent = "投票: " + fmt(bag.totalVotes);
-    if (up) up.textContent = "👍 " + fmt(bag.totalUp);
-    if (down) down.textContent = "👎 " + fmt(bag.totalDown);
-  }
-
-  function fillStats() {
-    var bag = globalBag();
-    if (!bag || bag.todayUv == null && bag.totalVotes == null) return;
-    setStat("uv", "今日访问: " + fmt(bag.todayUv), "总访问: " + fmt(bag.totalUv));
-    setStat("clicks", "有效跳转: " + fmt(bag.todayClicks), "总跳转: " + fmt(bag.totalClicks));
-    setStat("online", "在线网站: " + fmt(bag.online));
-    setStat("checks", "检查: " + fmt(bag.totalChecks));
-    var box = document.querySelector('[data-stat="votes"]');
-    if (!box) return;
-    var total = box.querySelector("[data-votes-total]");
-    var up = box.querySelector("[data-votes-up]");
-    var down = box.querySelector("[data-votes-down]");
-    if (total) total.textContent = "投票: " + fmt(bag.totalVotes);
-    if (up) up.textContent = "👍 " + fmt(bag.totalUp);
-    if (down) down.textContent = "👎 " + fmt(bag.totalDown);
-  }
-
-  function fillOfficial() {
-    var host = document.getElementById("official-status");
-    var list = BOOT.official;
-    if (!host || !list) return;
-    var rows = Array.isArray(list) ? list : Object.keys(list).map(function (key) {
-      return Object.assign({ provider: key }, list[key]);
-    });
-    if (!rows.length) return;
-    host.classList.remove("hidden");
-    host.classList.add("flex");
-    host.innerHTML = rows.map(function (row) {
-      var meta = PROVIDERS[row.provider] || { label: row.provider, statusUrl: row.statusUrl || "" };
-      var dot = row.status === "degraded" ? "bg-amber-400" : (row.online ? "bg-emerald-500" : "bg-red-500");
-      var note = row.status === "degraded"
-        ? '<span class="text-amber-600">（降级）</span>'
-        : (row.online ? "" : '<span class="text-red-600">（异常）</span>');
-      var inner = '<span class="inline-block h-2 w-2 shrink-0 rounded-full ' + dot + '"></span>' + esc(meta.label) + note;
-      if (meta.statusUrl) {
-        return '<a href="' + esc(meta.statusUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sub no-underline hover:text-brand">' + inner + "</a>";
-      }
-      return '<span class="inline-flex items-center gap-1.5">' + inner + "</span>";
-    }).join("");
-  }
-
-  function logoSrc(logo) {
-    var value = String(logo || "");
-    if (/^https?:\/\//i.test(value)) return value;
-    if (/^images\//i.test(value)) {
-      var path = String(location.pathname || "").replace(/\\/g, "/");
-      if (/\/site\//i.test(path) || /\/guides\//i.test(path)) return "../" + value;
-      return value;
     }
-    return value;
   }
 
-  function logoHtml(logo, sizeClass, name) {
-    var src = logoSrc(logo);
-    if (/^(https?:\/\/|images\/|\.\.\/images\/)/i.test(src)) {
-      return '<img src="' + esc(src) + '" alt="' + esc(name || "") + '" class="' + sizeClass + '" referrerpolicy="no-referrer">';
-    }
-    var mark = String(logo || "").trim();
-    if (!mark || mark === "?" || mark === "🌐") mark = String(name || "站").trim().slice(0, 1) || "站";
-    return esc(mark);
+  function paintAllCards() {
+    document.querySelectorAll("a[data-site-id]").forEach(paintCard);
   }
 
-  function bindLogoFallback(root) {
-    (root || document).querySelectorAll("img").forEach(function (img) {
-      if (img.dataset.logoBound) return;
-      img.dataset.logoBound = "1";
-      function fail() {
-        if (!img.parentElement) return;
-        var card = img.closest("a, button");
-        var nameNode = card && card.querySelector("p, strong");
-        var name = (nameNode && nameNode.textContent || img.alt || "站").trim();
-        var mark = document.createElement("span");
-        mark.className = "text-lg font-extrabold leading-none text-brand";
-        mark.textContent = name.slice(0, 1) || "站";
-        img.replaceWith(mark);
-      }
-      if (img.complete && img.naturalWidth === 0) fail();
-      else img.addEventListener("error", fail);
-    });
+  function compactCard(site, position) {
+    var promoted = Number(site.is_promoted) === 1;
+    var badge = promoted ? '<span class="absolute right-0 top-0 rounded-bl-lg bg-amber-500 px-2 py-1 text-[10px] font-bold leading-none text-white">赞助</span>' : "";
+    var pad = promoted ? " pr-11" : "";
+    return '<a class="group relative flex flex-col gap-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-inherit no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_8px_20px_rgba(15,118,110,0.12)]" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(site.description || "") + '" data-site-id="' + esc(site.id) + '" data-votable="1" data-analytics-section="all" data-analytics-position="' + position + '">' +
+      badge +
+      '<div class="flex items-center gap-1.5' + pad + '"><p class="m-0 min-w-0 truncate text-sm font-bold">' + esc(site.name) + '</p><span data-slot="status" class="ml-auto shrink-0"></span></div>' +
+      '<div data-slot="vote"></div><div data-slot="monitor"></div></a>';
   }
 
-  function openRandom(site) {
-    var picked = site || SITES[Math.floor(Math.random() * SITES.length)];
-    if (!picked) return;
-    if (String(picked.description || "").trim()) {
-      location.href = detailPath(picked.id);
-      return;
-    }
-    window.open(visitUrl(picked), "_blank", "noopener,noreferrer");
-  }
-
-  var searchPanel = null;
-  var detailLayer = null;
-  var explainLayer = null;
-
-  function closeSearch() {
-    if (searchPanel) searchPanel.remove();
-    searchPanel = null;
-  }
-
-  function closeDetail() {
-    if (detailLayer) detailLayer.remove();
-    detailLayer = null;
-  }
-
-  function positionSearch(anchor) {
-    if (!searchPanel) return;
-    var rect = anchor.getBoundingClientRect();
-    var spaceBelow = window.innerHeight - rect.bottom - 12;
-    var height = Math.min(480, Math.max(220, Math.min(480, Math.max(spaceBelow, rect.top - 12))));
-    var below = spaceBelow >= 260;
-    searchPanel.style.left = rect.left + "px";
-    searchPanel.style.width = rect.width + "px";
-    searchPanel.style.maxHeight = height + "px";
-    searchPanel.style.top = (below ? rect.bottom + 8 : Math.max(8, rect.top - height - 8)) + "px";
-  }
-
-  function resultRow(site) {
-    var row = statusOf(site.id);
-    var online = row ? row.online : site.online;
-    var stateClass = online === 1 || online === true ? "text-emerald-600" : online === 0 || online === false ? "text-red-600" : "text-slate-400";
-    var stateText = online === 1 || online === true ? "● 在线" : online === 0 || online === false ? "○ 离线" : "无监控";
-    var vote = voteOf(site.id);
-    var net = vote.up - vote.down;
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-brand/5";
-    button.innerHTML =
-      '<span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white font-bold text-brand">' + logoHtml(site.logo, "h-full w-full object-contain bg-white p-0.5", site.name) + "</span>" +
-      '<span class="min-w-0 flex-1"><span class="flex items-center gap-2"><strong class="truncate text-sm text-ink">' + esc(site.name) + "</strong>" +
-      (site.is_promoted ? '<em class="not-italic rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">赞助</em>' : "") +
-      '</span><span class="mt-0.5 block truncate text-xs text-brand">' + esc(site.domain || site.url) + "</span></span>" +
-      '<span class="shrink-0 text-right text-[11px] leading-5 text-slate-500"><span class="' + stateClass + '">' + stateText + '</span><br>👍 ' +
-      (net > 0 ? "+" : "") + net + " · " + withUnit(row && row.uptime != null ? row.uptime : site.uptime, "%") + "</span>";
-    button.addEventListener("click", function () {
-      closeSearch();
-      if (String(site.description || "").trim()) location.href = detailPath(site.id);
-      else openDetail(site);
-    });
-    return button;
-  }
-
-  function openDetail(site) {
-    closeDetail();
-    var row = statusOf(site.id) || {};
-    var vote = voteOf(site.id);
-    var net = vote.up - vote.down;
-    var online = row.online != null ? row.online : site.online;
-    var state = online === 1 || online === true ? "在线" : online === 0 || online === false ? "离线" : "无监控";
-    var stateClass = online === 1 || online === true ? "text-emerald-600" : online === 0 || online === false ? "text-red-600" : "text-slate-500";
-    var uptime = row.uptime != null ? row.uptime : site.uptime;
-    var avg = row.avgMs != null ? row.avgMs : row.avg_ms != null ? row.avg_ms : site.avg_ms;
-    detailLayer = document.createElement("div");
-    detailLayer.className = "fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4";
-    detailLayer.innerHTML =
-      '<div class="max-h-[88vh] w-full max-w-[560px] overflow-y-auto rounded-3xl bg-white p-6 text-left shadow-2xl sm:p-7">' +
-      '<div class="flex items-start gap-3">' +
-      '<span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-xl font-bold text-brand">' + logoHtml(site.logo, "h-full w-full object-contain bg-white p-1", site.name) + "</span>" +
-      '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h2 class="m-0 text-xl font-extrabold text-ink">' + esc(site.name) + "</h2>" +
-      (site.is_promoted ? '<span class="rounded bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">赞助</span>' : "") +
-      '</div><p class="m-0 mt-1 truncate text-sm text-brand">' + esc(site.domain || site.url) + "</p></div>" +
-      '<button type="button" data-close class="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1 text-sm text-slate-500">关闭</button></div>' +
-      '<div class="mt-5 grid grid-cols-4 gap-2 text-center text-xs">' +
-      '<div class="rounded-xl bg-slate-50 p-2"><strong class="' + stateClass + '">' + state + '</strong><div class="mt-1 text-slate-400">当前状态</div></div>' +
-      '<div class="rounded-xl bg-slate-50 p-2"><strong>' + withUnit(uptime, "%") + '</strong><div class="mt-1 text-slate-400">7天可用率</div></div>' +
-      '<div class="rounded-xl bg-slate-50 p-2"><strong>👍 ' + (net > 0 ? "+" : "") + net + '</strong><div class="mt-1 text-slate-400">评价净值</div></div>' +
-      '<div class="rounded-xl bg-slate-50 p-2"><strong>' + withUnit(avg, "ms") + '</strong><div class="mt-1 text-slate-400">平均响应</div></div>' +
-      "</div>" +
-      '<p class="mt-5 whitespace-pre-line text-sm leading-7 text-sub">' + esc(site.description || "暂无更多描述") + "</p>" +
-      '<div class="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">' +
-      (String(site.description || "").trim() ? '<a class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-ink no-underline hover:border-brand hover:text-brand" href="' + esc(detailPath(site.id)) + '">查看详情页</a>' : '') +
-      '<a class="rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white no-underline hover:bg-teal-700" target="_blank" rel="sponsored noopener noreferrer" href="' +
-      esc(visitUrl(site)) + '">访问站点 →</a></div></div>';
-    detailLayer.addEventListener("click", function (event) {
-      if (event.target === detailLayer || event.target.closest("[data-close]")) closeDetail();
-    });
-    document.body.appendChild(detailLayer);
-  }
-
-  function searchSites(query) {
-    var q = query.trim().toLowerCase();
-    if (!q) return SPONSORED.slice();
-    var scored = [];
-    SITES.forEach(function (site) {
-      var name = String(site.name || "").toLowerCase();
-      var domain = String(site.domain || "").toLowerCase();
-      var desc = String(site.description || "").toLowerCase();
-      var tag = String(site.tag || "").toLowerCase();
-      var score = 0;
-      if (name === q) score += 1000;
-      else if (name.indexOf(q) >= 0) score += 200;
-      if (domain.indexOf(q) >= 0) score += 120;
-      if (tag.indexOf(q) >= 0) score += 40;
-      if (desc.indexOf(q) >= 0) score += 20;
-      if (score) scored.push({ site: site, score: score });
-    });
-    scored.sort(function (a, b) { return b.score - a.score; });
-    return scored.slice(0, 30).map(function (item) { return item.site; });
-  }
-
-  function openSearch(anchor, query) {
-    closeSearch();
-    var results = searchSites(query);
-    var sponsored = !query.trim();
-    searchPanel = document.createElement("div");
-    searchPanel.className = "fixed z-[9998] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-[0_18px_45px_rgba(15,23,42,0.16)]";
-    var head = document.createElement("div");
-    head.className = "border-b border-slate-100 px-4 py-3 text-xs font-bold text-slate-500";
-    head.textContent = sponsored ? "当前赞助站点" : "搜索结果";
-    var list = document.createElement("div");
-    list.className = "min-h-0 flex-1 overflow-y-auto p-2";
-    if (!results.length) {
-      var empty = document.createElement("div");
-      empty.className = "px-4 py-6 text-center text-sm text-sub";
-      empty.textContent = sponsored ? "当前暂无赞助站点" : "没有找到相关站点";
-      list.appendChild(empty);
-    } else {
-      results.forEach(function (site) { list.appendChild(resultRow(site)); });
-    }
-    var foot = document.createElement("div");
-    foot.className = "flex flex-wrap items-center justify-center gap-2 border-t border-slate-100 bg-slate-50/80 p-2.5";
-    var submit = document.createElement("a");
-    submit.className = "rounded-lg px-3 py-2 text-xs font-bold text-brand no-underline hover:bg-brand/10";
-    submit.href = "submit.html" + (query.trim() ? "?query=" + encodeURIComponent(query.trim()) : "");
-    submit.textContent = "➕ 申请收录这个站";
-    var random = document.createElement("button");
-    random.type = "button";
-    random.className = "cursor-pointer rounded-lg px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200";
-    random.textContent = "🎲 随机抽一个";
-    random.addEventListener("click", function () { openRandom(); closeSearch(); });
-    foot.appendChild(submit);
-    foot.appendChild(random);
-    searchPanel.appendChild(head);
-    searchPanel.appendChild(list);
-    searchPanel.appendChild(foot);
-    document.body.appendChild(searchPanel);
-    positionSearch(anchor);
-  }
-
-  function bindSearch() {
-    var form = document.getElementById("site-search");
-    if (!form) return;
-    var input = form.querySelector("input");
-    var anchor = form.parentElement || form;
-    var timer = 0;
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      openSearch(anchor, input.value);
-    });
-    input.addEventListener("focus", function () {
-      if (!input.value.trim()) openSearch(anchor, "");
-    });
-    input.addEventListener("input", function () {
-      clearTimeout(timer);
-      timer = setTimeout(function () { openSearch(anchor, input.value); }, 180);
-    });
-    var randomBtn = form.querySelector('button[title]');
-    if (randomBtn) {
-      randomBtn.addEventListener("click", function () { openRandom(); });
-    }
-    window.addEventListener("resize", function () { if (searchPanel) positionSearch(anchor); });
-    window.addEventListener("scroll", function () { if (searchPanel) positionSearch(anchor); }, true);
-    document.addEventListener("mousedown", function (event) {
-      if (!searchPanel) return;
-      if (searchPanel.contains(event.target) || form.contains(event.target)) return;
-      closeSearch();
-    });
-  }
-
-  function bindLoadMore() {
-    var section = document.getElementById("all");
-    if (!section || !SITES.length) return;
-    var grid = section.querySelector('[style*="auto-fill"]');
-    var button = Array.prototype.find.call(section.querySelectorAll("button"), function (node) {
-      return node.textContent.indexOf("加载更多") >= 0;
-    });
-    if (!grid || !button) return;
-    var shown = grid.querySelectorAll("a[data-site-id]").length;
-    button.addEventListener("click", function () {
-      var next = SITES.slice(shown, shown + 100);
-      var html = next.map(function (site, index) {
-        var position = shown + index + 1;
-        var desc = String(site.description || "").replace(/\s+/g, " ").trim();
-        var internal = !!desc;
-        var href = internal ? detailPath(site.id) : visitUrl(site);
-        var outbound = internal ? "" : ' target="_blank" rel="sponsored noopener noreferrer"';
-        return '<a class="group relative flex flex-col gap-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-inherit no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_8px_20px_rgba(15,118,110,0.12)]" href="' +
-          esc(href) + '"' + outbound + ' title="' + esc(desc) + '" data-site-id="' + site.id + '" data-votable="1" data-analytics-section="all" data-analytics-position="' + position + '">' +
-          '<div class="flex items-center gap-1.5 "><p class="m-0 min-w-0 truncate text-sm font-bold">' + esc(site.name) + '</p><span data-slot="status" class="ml-auto shrink-0"></span></div>' +
-          '<div data-slot="vote"></div><div data-slot="monitor"></div></a>';
-      }).join("");
-      var holder = document.createElement("div");
-      holder.innerHTML = html;
-      var fresh = Array.prototype.slice.call(holder.children);
-      fresh.forEach(function (node) { grid.appendChild(node); });
-      hydrate(grid);
-      shown += next.length;
-      var left = SITES.length - shown;
-      if (left <= 0) button.parentElement.remove();
-      else button.textContent = "加载更多（还有 " + left.toLocaleString("zh-CN") + " 个）";
-    });
-  }
-
-  function bindExplain() {
-    var button = Array.prototype.find.call(document.querySelectorAll("button"), function (node) {
-      return node.textContent.trim() === "说明";
+  function setupLoadMore() {
+    var z = data();
+    var grid = document.getElementById("all-grid");
+    if (!z || !grid) return;
+    var button = null;
+    document.querySelectorAll("button").forEach(function (node) {
+      if ((node.textContent || "").indexOf("加载更多") !== -1) button = node;
     });
     if (!button) return;
+    function shown() {
+      return grid.querySelectorAll("a[data-site-id]").length;
+    }
+    function refreshLabel() {
+      var left = z.sites.length - shown();
+      if (left <= 0) {
+        button.hidden = true;
+        return;
+      }
+      button.hidden = false;
+      button.textContent = "加载更多（还有 " + left.toLocaleString("zh-CN") + " 个）";
+    }
     button.addEventListener("click", function () {
-      if (explainLayer) return;
-      explainLayer = document.createElement("div");
-      explainLayer.className = "fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4";
-      explainLayer.innerHTML =
-        '<div class="relative max-h-[85vh] w-full max-w-[560px] overflow-auto rounded-2xl bg-white p-7 text-left leading-relaxed text-slate-700">' +
-        '<button type="button" data-close class="absolute right-4 top-4 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-500 transition-colors hover:border-slate-400 hover:text-slate-700">关闭</button>' +
-        '<h3 class="mb-5 mt-0 text-lg font-bold text-ink">中转站优缺点及利益说明</h3>' +
-        '<p class="mb-2 flex items-center gap-2 text-sm font-bold text-ink"><span class="inline-block h-4 w-1 rounded-full bg-brand"></span>中转站存在的意义</p>' +
-        '<ul class="mb-5 mt-0 list-none space-y-1.5 pl-3 text-sm"><li class="flex gap-2"><span class="text-brand">•</span>可以让你用上各种各样的模型，包括国外的顶尖模型。</li><li class="flex gap-2"><span class="text-brand">•</span>价格通常会更低，他们有特殊渠道和手段。</li></ul>' +
-        '<p class="mb-2 flex items-center gap-2 text-sm font-bold text-ink"><span class="inline-block h-4 w-1 rounded-full bg-accent"></span>中转站的缺点</p>' +
-        '<ul class="mb-5 mt-0 list-none space-y-1.5 pl-3 text-sm"><li class="flex gap-2"><span class="text-accent">•</span>隐私问题无法保证，公司慎用或选择大站。</li><li class="flex gap-2"><span class="text-accent">•</span>模型是有概率掺水且不稳定的。</li></ul>' +
-        '<p class="mb-2 flex items-center gap-2 text-sm font-bold text-ink"><span class="inline-block h-4 w-1 rounded-full bg-slate-400"></span>建议与利益说明</p>' +
-        '<p class="m-0 rounded-xl bg-slate-50 p-4 text-sm leading-relaxed">中转站建议大家<strong class="text-ink">少充多次</strong>。本站仅作搜集展示，还请各位用户自行甄别。带“赞助”标识的站点在分区内优先展示，同类站点仍按综合分排序。</p></div>';
-      explainLayer.addEventListener("click", function (event) {
-        if (event.target === explainLayer || event.target.closest("[data-close]")) {
-          explainLayer.remove();
-          explainLayer = null;
-        }
+      var start = shown();
+      var next = z.sites.slice(start, start + 100);
+      next.forEach(function (site, index) {
+        grid.insertAdjacentHTML("beforeend", compactCard(site, start + index + 1));
       });
-      document.body.appendChild(explainLayer);
+      paintAllCards();
+      refreshLabel();
+    });
+    refreshLabel();
+  }
+
+  function queryEnough(value) {
+    var text = (value || "").trim();
+    return /[\u3400-\u9fff]/u.test(text) || text.length >= 2;
+  }
+  function matchSites(q) {
+    var z = data();
+    if (!z) return [];
+    var needle = q.trim().toLowerCase();
+    var pool = (z.sites || []).concat(z.featured || []);
+    var seen = {};
+    var named = [];
+    var rest = [];
+    pool.forEach(function (site) {
+      var key = String(site.id);
+      if (seen[key]) return;
+      var name = String(site.name || "").toLowerCase();
+      var domain = String(site.domain || "").toLowerCase();
+      var blob = [site.name, site.domain, site.url, site.description, site.tag].join("\n").toLowerCase();
+      if (blob.indexOf(needle) === -1) return;
+      seen[key] = 1;
+      if (name.indexOf(needle) !== -1 || domain.indexOf(needle) !== -1) named.push(site);
+      else rest.push(site);
+    });
+    return named.concat(rest).slice(0, 60);
+  }
+  function resultCard(site) {
+    var z = data();
+    var status = z.status ? z.status[String(site.id)] : null;
+    var vote = (z.votes && z.votes[String(site.id)]) || { up: 0, down: 0 };
+    var onlineText, onlineClass;
+    if (!status) { onlineText = "无监控"; onlineClass = "text-slate-500"; }
+    else if (status.online) { onlineText = "在线"; onlineClass = "text-emerald-600"; }
+    else { onlineText = "离线"; onlineClass = "text-red-600"; }
+    var net = num(vote.up) - num(vote.down);
+    var netClass = net >= 0 ? "text-emerald-600" : "text-red-600";
+    return '<article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand/35 hover:shadow-md"><div class="flex items-start gap-3"><div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-brand/15 to-accent/15 text-xl font-bold text-brand">' +
+      logoHtml(site, "h-full w-full object-cover") +
+      '</div><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h2 class="m-0 truncate text-lg font-bold text-ink">' + esc(site.name) + '</h2></div><p class="m-0 mt-1 truncate text-sm text-brand">' + esc(site.domain || site.url) + '</p><p class="m-0 mt-1 text-xs text-slate-500">' + esc(labelOf(site)) + '</p></div></div>' +
+      '<div class="mt-4 grid grid-cols-4 gap-2 text-center text-xs"><div class="rounded-lg bg-slate-50 px-2 py-2"><strong class="' + onlineClass + '">' + onlineText + '</strong><div class="mt-0.5 text-slate-400">当前状态</div></div>' +
+      '<div class="rounded-lg bg-slate-50 px-2 py-2"><strong class="text-ink">' + esc(fmt(status ? status.uptime : null, "%")) + '</strong><div class="mt-0.5 text-slate-400">7天可用率</div></div>' +
+      '<div class="rounded-lg bg-slate-50 px-2 py-2"><strong class="' + netClass + '">👍 ' + net + '</strong><div class="mt-0.5 text-slate-400">评价净值</div></div>' +
+      '<div class="rounded-lg bg-slate-50 px-2 py-2"><strong class="text-ink">' + esc(fmt(status ? status.avgMs : null, "ms")) + '</strong><div class="mt-0.5 text-slate-400">平均响应</div></div></div>' +
+      '<p class="mt-4 whitespace-pre-line text-sm leading-6 text-sub">' + esc(site.description || "") + '</p>' +
+      '<div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span class="text-xs text-slate-400">👍 ' + num(vote.up) + ' · 👎 ' + num(vote.down) + '</span>' +
+      '<a href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white no-underline hover:bg-teal-700">访问站点 →</a></div></article>';
+  }
+  function renderSearch(q) {
+    var mount = document.getElementById("search-mount");
+    if (!mount) return;
+    q = (q || "").trim();
+    if (!queryEnough(q)) {
+      mount.outerHTML = '<div id="search-mount" class="mt-16 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-sub">输入站点名称、域名或关键词，搜索全部已收录站点。</div>';
+      return;
+    }
+    var rows = matchSites(q);
+    var html = '<div id="search-mount"><div class="mt-8 flex items-center justify-between gap-3"><p class="m-0 text-sm text-sub">找到 <strong class="text-ink">' + rows.length + '</strong> 个与“' + esc(q) + '”相关的站点</p><a class="text-xs font-semibold text-brand" href="' + esc(abs("submit/index.html")) + '">申请收录站点</a></div><div class="mt-4 grid gap-4">' +
+      rows.map(resultCard).join("") + "</div></div>";
+    mount.outerHTML = html;
+  }
+  function currentQuery() {
+    return new URLSearchParams(location.search).get("q") || "";
+  }
+  function goSearch(q) {
+    var target = abs("search/index.html");
+    if (document.getElementById("search-mount")) {
+      var next = target + "?q=" + encodeURIComponent(q);
+      history.pushState(null, "", next);
+      renderSearch(q);
+      return;
+    }
+    location.href = target + "?q=" + encodeURIComponent(q);
+  }
+  function setupSearchForms() {
+    document.querySelectorAll("form").forEach(function (form) {
+      var input = form.querySelector('input[aria-label="搜模型、价格、倍率或站点"]');
+      if (!input) return;
+      if (document.getElementById("search-mount")) {
+        var initial = currentQuery();
+        if (initial) input.value = initial;
+      }
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        goSearch(input.value || "");
+      });
+    });
+    if (document.getElementById("search-mount")) renderSearch(currentQuery());
+    window.addEventListener("popstate", function () {
+      if (!document.getElementById("search-mount")) return;
+      var input = document.querySelector('input[aria-label="搜模型、价格、倍率或站点"]');
+      var q = currentQuery();
+      if (input) input.value = q;
+      renderSearch(q);
+    });
+  }
+  function mailNote(form, text, isErr) {
+    var note = form.querySelector(".mail-note");
+    if (!note) return;
+    note.textContent = text;
+    note.classList.toggle("is-err", !!isErr);
+  }
+  function syncMailDrop(drop) {
+    var picked = [];
+    drop.querySelectorAll(".mail-drop-menu input:checked").forEach(function (el) { picked.push(el.value); });
+    var hidden = drop.querySelector("input[type=hidden]");
+    var btn = drop.querySelector(".mail-drop-btn");
+    if (hidden) hidden.value = picked.join("、");
+    if (btn) {
+      btn.textContent = picked.length ? picked.join("、") : "请选择";
+      btn.classList.toggle("is-empty", !picked.length);
+    }
+  }
+  function setupMail() {
+    document.querySelectorAll(".mail-drop").forEach(function (drop) {
+      var btn = drop.querySelector(".mail-drop-btn");
+      var menu = drop.querySelector(".mail-drop-menu");
+      if (!btn || !menu) return;
+      btn.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var open = drop.classList.contains("is-open");
+        document.querySelectorAll(".mail-drop.is-open").forEach(function (node) { node.classList.remove("is-open"); });
+        if (!open) drop.classList.add("is-open");
+      });
+      menu.addEventListener("change", function () { syncMailDrop(drop); });
+      syncMailDrop(drop);
+    });
+    document.addEventListener("click", function (event) {
+      if (event.target.closest && event.target.closest(".mail-drop")) return;
+      document.querySelectorAll(".mail-drop.is-open").forEach(function (node) { node.classList.remove("is-open"); });
+    });
+    document.querySelectorAll("form[data-mail]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var kind = form.getAttribute("data-mail");
+        var button = form.querySelector("button[type=submit]");
+        var fields = {};
+        new FormData(form).forEach(function (value, key) { fields[key] = String(value).trim(); });
+        if (fields.hp_field) {
+          mailNote(form, "收录申请已发到邮箱。", false);
+          form.reset();
+          return;
+        }
+        if (button) button.disabled = true;
+        mailNote(form, "正在发送…", false);
+        var mailUrl = root + "api/mail";
+        if (/(^|\.)priceai\.top$/i.test(location.hostname)) {
+          mailUrl = "https://www.zuiquanapi.cc/api/mail";
+        }
+        fetch(mailUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: kind, fields: fields })
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (body) {
+            if (!res.ok || !body.ok) throw new Error(body.error || "发送失败");
+            mailNote(form, "收录申请已发到邮箱，我们会查看。", false);
+            form.reset();
+            form.querySelectorAll(".mail-drop").forEach(syncMailDrop);
+          });
+        }).catch(function (err) {
+          var msg = err && err.message ? err.message : "发送失败";
+          if (msg === "Failed to fetch" || msg === "Load failed") {
+            msg = "没发出去。请用 python server.py 打开本站后再提交，或直接发邮件到 2201219073@qq.com。";
+          }
+          mailNote(form, msg, true);
+        }).then(function () {
+          if (button) button.disabled = false;
+        });
+      });
+    });
+  }
+  function mountPromo() {
+    if (!document.getElementById("veridrop-bar")) {
+      var bar = document.createElement("a");
+      bar.id = "veridrop-bar";
+      bar.href = "https://www.veridrop.cn";
+      bar.target = "_blank";
+      bar.rel = "noopener noreferrer";
+      bar.innerHTML = "<span>简约api中转站导航</span><span class=\"veridrop-url\">https://www.veridrop.cn</span>";
+      document.body.insertBefore(bar, document.body.firstChild);
+      var spacer = document.createElement("div");
+      spacer.id = "veridrop-bar-spacer";
+      spacer.setAttribute("aria-hidden", "true");
+      bar.insertAdjacentElement("afterend", spacer);
+      var fitBar = function () { spacer.style.height = bar.offsetHeight + "px"; };
+      fitBar();
+      window.addEventListener("resize", fitBar);
+    }
+    if (document.getElementById("veridrop-sheet")) return;
+    var sheetKey = "zq_veridrop_sheet";
+    try {
+      if (localStorage.getItem(sheetKey) || sessionStorage.getItem(sheetKey)) return;
+    } catch (err) {}
+    var sheet = document.createElement("div");
+    sheet.id = "veridrop-sheet";
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-label", "简约api中转站导航");
+    sheet.innerHTML = "<button type=\"button\" class=\"veridrop-backdrop\" data-veridrop-close aria-label=\"关闭\"></button><div class=\"veridrop-panel\"><a href=\"https://www.veridrop.cn\" target=\"_blank\" rel=\"noopener noreferrer\"><span>简约api中转站导航</span><span class=\"veridrop-url\">https://www.veridrop.cn</span></a><button type=\"button\" class=\"veridrop-close\" data-veridrop-close>关闭</button></div>";
+    document.body.appendChild(sheet);
+    try { sessionStorage.setItem(sheetKey, "1"); } catch (err) {}
+    sheet.querySelectorAll("[data-veridrop-close]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        try { localStorage.setItem(sheetKey, "1"); } catch (err) {}
+        sheet.remove();
+      });
+    });
+  }
+  function setupRandom() {
+    document.querySelectorAll("button").forEach(function (button) {
+      var title = button.getAttribute("title") || "";
+      var text = button.textContent || "";
+      if (title.indexOf("随机") === -1 && text.indexOf("随机") === -1) return;
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var z = data();
+        if (!z || !z.sites.length) return;
+        var site = z.sites[Math.floor(Math.random() * z.sites.length)];
+        if (site.url) window.open(site.url, "_blank", "noopener");
+      });
     });
   }
 
-  function bindRegion() {
-    var dialog = document.querySelector("dialog");
-    if (!dialog || typeof dialog.showModal !== "function") return;
-    dialog.addEventListener("cancel", function (event) { event.preventDefault(); });
-    var until = Number(localStorage.getItem("zq-region-until") || 0);
-    var seen = sessionStorage.getItem("zq-region-session") === "1";
-    if (!seen && until < Date.now()) dialog.showModal();
-    var leave = Array.prototype.find.call(dialog.querySelectorAll("button"), function (node) {
-      return node.textContent.indexOf("离开本站") >= 0;
-    });
-    var accept = Array.prototype.find.call(dialog.querySelectorAll("button"), function (node) {
-      return node.textContent.indexOf("我已阅读") >= 0;
-    });
-    var remember = dialog.querySelector('input[type="checkbox"]');
-    if (leave) {
-      leave.addEventListener("click", function () {
-        if (history.length > 1) history.back();
-        else location.href = "about:blank";
-      });
-    }
-    if (accept) {
-      accept.addEventListener("click", function () {
-        sessionStorage.setItem("zq-region-session", "1");
-        if (remember && remember.checked) {
-          localStorage.setItem("zq-region-until", String(Date.now() + 30 * 86400000));
-        }
-        dialog.close();
-      });
-    }
-  }
-
-  document.addEventListener("keydown", function (event) {
-    if (event.key !== "Escape") return;
-    closeSearch();
-    closeDetail();
-    if (explainLayer) {
-      explainLayer.remove();
-      explainLayer = null;
-    }
+  onReady(function () {
+    mountPromo();
+    setupNotice();
+    setupExplain();
+    paintStats();
+    paintAllCards();
+    setupLoadMore();
+    setupSearchForms();
+    setupRandom();
+    setupMail();
   });
-
-  bindRegion();
-  bindSearch();
-  bindExplain();
-  bindLoadMore();
-  fillStats();
-  fillOfficial();
-  hydrate(document);
-  bindLogoFallback(document);
 })();
