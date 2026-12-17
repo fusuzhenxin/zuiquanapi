@@ -34,6 +34,11 @@
     spacer.id = "veridrop-bar-spacer";
     spacer.setAttribute("aria-hidden", "true");
 
+    var staticSpacer = document.getElementById("veridrop-bar-spacer-static");
+    if (staticSpacer && staticSpacer.parentNode) {
+      staticSpacer.parentNode.insertBefore(bar, staticSpacer);
+      return;
+    }
     document.body.insertBefore(bar, document.body.firstChild);
     if (bar.nextSibling) {
       document.body.insertBefore(spacer, bar.nextSibling);
@@ -335,7 +340,17 @@
   }
 
   /* ================= 初始化 ================= */
+  function insertUmami() {
+    if (document.querySelector('script[data-website-id="40b54b6b-9c62-440d-97ab-0029c68553e5"]')) return;
+    var s = document.createElement("script");
+    s.defer = true;
+    s.src = "https://un.howtoken.tech/script.js";
+    s.setAttribute("data-website-id", "40b54b6b-9c62-440d-97ab-0029c68553e5");
+    (document.head || document.documentElement).appendChild(s);
+  }
+
   function init() {
+    insertUmami();
     insertBar();
     window.setTimeout(showSheet, 800);
 
