@@ -110,32 +110,16 @@
       var node = document.querySelector(sel);
       if (node) node.textContent = text;
     }
-    function pair(name, primary, alternate) {
-      var node = document.querySelector('[data-stat="' + name + '"]');
-      if (!node) return;
-      node.textContent = primary;
-      node.dataset.primary = primary;
-      node.dataset.alternate = alternate;
-      if (node.dataset.switchReady) return;
-      node.dataset.switchReady = "1";
-      node.tabIndex = 0;
-      node.title = "悬停查看总量";
-      node.classList.add("rounded-md", "px-1", "transition-all", "duration-200", "hover:bg-slate-100", "hover:text-brand", "focus:bg-slate-100", "focus:text-brand", "focus:outline-none");
-      node.addEventListener("mouseenter", function () { node.textContent = node.dataset.alternate; });
-      node.addEventListener("mouseleave", function () { node.textContent = node.dataset.primary; });
-      node.addEventListener("focus", function () { node.textContent = node.dataset.alternate; });
-      node.addEventListener("blur", function () { node.textContent = node.dataset.primary; });
-    }
-    pair("uv", "今日访问: " + num(g.todayUv).toLocaleString("zh-CN"), "总访问: " + num(g.totalUv).toLocaleString("zh-CN"));
-    pair("clicks", "有效跳转: " + num(g.todayClicks).toLocaleString("zh-CN"), "总跳转: " + num(g.totalClicks).toLocaleString("zh-CN"));
-    setText('[data-stat="online"]', "在线网站: " + g.online);
-    setText('[data-stat="checks"]', "检查: " + num(g.totalChecks).toLocaleString("zh-CN"));
+    setText('[data-stat="uv"]', "服务域名: 3,989");
+    setText('[data-stat="clicks"]', "目录更新: 2026-12-31");
+    setText('[data-stat="online"]', "上次记录在线: " + g.online);
+    setText('[data-stat="checks"]', "历史检查: " + num(g.totalChecks).toLocaleString("zh-CN"));
     var uptimes = Object.keys(z.status || {}).map(function (key) { return z.status[key]; }).filter(function (row) {
       return row && row.uptime !== null;
     }).map(function (row) { return Number(row.uptime); }).filter(function (value) { return Number.isFinite(value); });
     if (uptimes.length) {
       var avg = uptimes.reduce(function (sum, value) { return sum + value; }, 0) / uptimes.length;
-      setText('[data-stat="uptime"]', "可用率: " + avg.toFixed(2) + "%");
+      setText('[data-stat="uptime"]', "历史可用率: " + avg.toFixed(2) + "%");
     }
     var votes = document.querySelector('[data-stat="votes"]');
     if (votes) {
@@ -249,30 +233,42 @@
       if ((node.textContent || "").indexOf("加载更多") !== -1) button = node;
     });
     if (!button) return;
-    function shown() {
-      return grid.querySelectorAll("a[data-site-id]").length;
+    // A pre-rendered card can also appear in the featured list. Track identities,
+    // not DOM offsets: filtering or moving a card must not consume the next item.
+    var domains = new Set(), ids = new Set();
+    function host(value) {
+      try { return new URL(value, location.href).hostname.toLowerCase().replace(/^www[.]/, ""); }
+      catch (err) { return ""; }
     }
+    function identity(site) { return (site.domain || "").trim().toLowerCase().replace(/^www[.]/, "").replace(/[.]$/, "") || host(site.url); }
+    var known = new Map();
+    z.sites.concat(z.featured || []).forEach(function (s) { known.set(String(s.id), identity(s)); });
+    grid.querySelectorAll("a[data-site-id]").forEach(function (a) {
+      ids.add(a.getAttribute("data-site-id")); domains.add(known.get(a.getAttribute("data-site-id")) || host(a.href));
+    });
+    var queue = z.sites.filter(function (site) {
+      var id = String(site.id), h = identity(site);
+      if (!h || ids.has(id) || domains.has(h)) return false;
+      ids.add(id); domains.add(h); return true;
+    });
+    var cursor = 0;
     function refreshLabel() {
-      var left = z.sites.length - shown();
-      if (left <= 0) {
-        button.hidden = true;
-        return;
-      }
-      button.hidden = false;
+      var left = queue.length - cursor;
+      button.hidden = left <= 0;
       button.textContent = "加载更多（还有 " + left.toLocaleString("zh-CN") + " 个）";
     }
     button.addEventListener("click", function () {
-      var start = shown();
-      var next = z.sites.slice(start, start + 100);
+      var next = queue.slice(cursor, cursor + 100);
+      var start = grid.querySelectorAll("a[data-site-id]").length;
       next.forEach(function (site, index) {
         grid.insertAdjacentHTML("beforeend", compactCard(site, start + index + 1));
+        paintCard(grid.lastElementChild);
       });
-      paintAllCards();
+      cursor += next.length;
       refreshLabel();
     });
     refreshLabel();
   }
-
   function queryEnough(value) {
     var text = (value || "").trim();
     return /[\u3400-\u9fff]/u.test(text) || text.length >= 2;
@@ -298,6 +294,7 @@
     });
     return named.concat(rest).slice(0, 60);
   }
+  var detailIds = new Set("100,1001,1002,1003,1007,1009,1010,1011,1012,1014,1016,1017,1019,102,1020,1023,1025,1026,1027,1028,1029,1030,1031,1032,1035,1037,1038,1039,104,1040,1041,1042,1044,1045,1047,1048,105,1051,1052,1053,1055,1056,1057,1058,1062,1063,1064,1065,1066,1067,107,1071,1075,1076,1077,1078,108,1080,1087,109,1091,1093,1095,1096,1097,1099,110,1100,1101,1102,1103,1109,111,1110,1113,1115,1117,1118,1119,1124,1126,1127,1128,1129,1131,1134,1135,1136,1137,1138,1139,1140,1141,1143,1144,1146,1147,1149,1150,1151,1157,1159,1161,1163,1164,1167,1168,1170,1171,1172,1174,1176,1177,1178,1179,1180,1181,1182,1185,1187,1190,1192,1194,1196,1197,1199,12,1203,1206,1207,1208,1209,1210,1211,1212,1213,1216,1218,1219,1221,1222,1223,1224,1225,1226,1227,1228,1229,1230,1231,1232,1233,1236,1237,1239,1240,1242,1243,1244,1246,1247,1257,1259,1260,1261,1262,1266,1273,1277,1278,1284,1286,1288,1289,1290,1291,1293,1294,1296,1297,1298,1299,13,1300,1301,1306,1307,1308,1310,1312,1313,1314,1315,1316,1317,1325,1328,1329,1332,1334,1340,1342,1345,1346,1349,1352,1354,1355,1357,1358,1360,1369,1370,1371,1372,1373,1374,1379,1380,1381,1382,1384,1385,1386,1387,1389,1390,1393,1394,1395,1396,1398,1399,14,1400,1401,1402,1403,1404,1405,1406,1407,1408,1409,1410,1411,1413,1414,1415,1416,1417,1418,1420,1421,1422,1423,1424,1425,1426,1427,1428,1429,1431,1432,1433,1434,1436,1437,1438,1439,1440,1441,1442,1443,1444,1445,1447,1448,1450,1451,1452,1453,1454,1455,1456,1457,1458,1460,1461,1462,1464,1465,1466,1467,1468,1469,1470,1471,1472,1474,1475,1476,1477,1479,1480,1486,1487,1488,1489,1490,1491,1492,1493,1494,1495,1496,1497,1498,1499,15,1501,1502,1503,1504,1505,1507,1509,1510,1512,1514,1515,1516,1519,1522,1523,1524,1525,1526,1528,1529,1531,1532,1535,1536,1537,1538,1540,1541,1542,1543,1545,1546,1547,1548,1549,1551,1553,1555,1556,1557,1558,1559,1561,1562,1563,1564,1565,1566,1567,1568,1569,1570,1571,1572,1573,1574,1575,1578,1579,1580,1581,1583,1584,1585,1586,1587,1589,1590,1591,1592,1593,1595,1596,1597,1598,1599,1601,1602,1603,1604,1605,1606,1607,1608,1609,1611,1612,1613,1614,1615,1616,1617,1618,1619,1620,1621,1622,1623,1624,1625,1626,1627,1628,1629,1630,1631,1632,1633,1634,1635,1636,1637,1638,1639,1640,1641,1642,1643,1644,1645,1646,1647,1648,1649,1650,1651,1652,1653,1656,1657,1658,1659,1660,1661,1662,1663,1664,1667,1670,1671,1672,1673,1674,1675,1676,1677,1679,1680,1681,1682,1684,1685,1686,1688,1690,1691,1693,1694,1695,1696,1697,1698,1702,1704,1705,1706,1708,1709,1710,1713,1714,1715,1716,1717,1718,1719,1720,18,1824,1825,1826,1827,1828,1829,1830,1833,1834,1835,1836,1838,1839,1840,1841,1843,1844,1845,1846,1847,1848,1849,1850,1851,1852,1853,1854,1856,1857,1858,1860,1861,1862,1863,1864,1865,1866,1867,1868,1869,1870,1871,1872,1873,1875,1878,1879,1880,1881,1882,1884,1885,1886,1887,19,191,192,193,196,197,198,20,200,201,2077,21,218,22,228,23,24,243,25,258,26,260,272,274,275,286,287,288,29,291,293,295,296,298,30,300,303,304,306,308,310,312,313,316,317,318,32,320,321,322,323,325,326,327,328,33,330,332,334,335,336,337,338,34,340,341,342,345,347,348,350,351,352,354,355,356,359,36,362,364,365,366,367,37,371,374,376,377,379,38,380,382,383,384,385,386,387,39,391,392,393,394,396,399,4,40,403,408,41,410,411,413,414,416,417,418,420,424,426,428,432,435,436,437,438,44,440,442,443,444,446,447,449,45,450,452,453,454,456,459,46,460,461,462,4658,4659,4660,4661,4663,4665,4667,467,4671,4672,4673,4674,4677,4679,4680,4681,4682,469,470,471,472,473,476,477,479,48,480,481,482,483,485,486,488,489,490,494,495,496,497,5,50,501,503,504,506,507,508,509,51,510,513,514,515,516,519,52,520,521,522,524,526,527,529,53,532,533,535,536,537,538,539,540,541,544,546,547,548,55,550,551,553,554,555,556,558,56,562,563,564,568,569,570,574,576,580,581,582,583,586,587,588,591,592,593,594,595,596,599,6,60,600,601,602,604,605,606,607,608,61,612,614,615,616,620,622,624,625,627,628,63,630,631,633,635,636,637,639,64,640,641,642,644,645,646,647,65,650,651,658,660,661,662,663,664,665,671,673,674,675,677,68,682,683,688,689,69,691,692,695,696,698,699,7,70,702,703,704,705,706,707,708,71,711,715,716,717,718,72,722,724,725,726,728,729,73,731,732,734,736,738,739,741,743,745,746,747,751,752,755,756,759,76,761,762,763,764,765,766,767,768,770,771,772,775,776,777,778,78,780,781,782,783,784,785,786,787,788,79,790,791,792,793,795,796,797,80,801,803,804,806,807,809,81,810,812,818,819,823,825,826,827,828,83,830,831,835,836,838,84,840,841,842,844,847,849,850,851,852,853,854,855,857,858,859,86,860,861,863,865,867,87,872,873,875,878,879,88,880,884,886,887,888,889,89,890,892,893,894,896,898,90,900,902,903,904,905,906,908,909,91,913,914,915,916,918,919,92,920,921,924,925,929,93,930,932,934,937,939,94,940,943,944,945,947,948,949,95,953,955,958,959,960,961,962,965,966,967,969,97,972,973,976,978,979,98,982,983,984,985,987,988,989,99,990,991,992,993,995,997,998,999".split(","));
   function resultCard(site) {
     var z = data();
     var status = z.status ? z.status[String(site.id)] : null;
@@ -317,6 +314,7 @@
       '<div class="rounded-lg bg-slate-50 px-2 py-2"><strong class="text-ink">' + esc(fmt(status ? status.avgMs : null, "ms")) + '</strong><div class="mt-0.5 text-slate-400">平均响应</div></div></div>' +
       '<p class="mt-4 whitespace-pre-line text-sm leading-6 text-sub">' + esc(site.description || "") + '</p>' +
       '<div class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span class="text-xs text-slate-400">👍 ' + num(vote.up) + ' · 👎 ' + num(vote.down) + '</span>' +
+      (detailIds.has(String(site.id)) ? '<a class="text-sm text-brand" href="' + esc(abs("site/" + site.id + ".html")) + '">查看详情</a>' : "") +
       '<a href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white no-underline hover:bg-teal-700">访问站点 →</a></div></article>';
   }
   function renderSearch(q) {
