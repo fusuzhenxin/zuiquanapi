@@ -215,12 +215,13 @@
   }
 
   function compactCard(site, position) {
+    var icon = site.listIcon ? '<img src="' + esc(abs(site.listIcon)) + '" alt="" width="20" height="20" loading="lazy" decoding="async" style="flex:none;object-fit:contain;border-radius:5px;background:white" onerror="this.remove()">' : "";
     var promoted = Number(site.is_promoted) === 1;
     var badge = promoted ? '<span class="absolute right-0 top-0 rounded-bl-lg bg-amber-500 px-2 py-1 text-[10px] font-bold leading-none text-white">赞助</span>' : "";
     var pad = promoted ? " pr-11" : "";
     return '<a class="group relative flex flex-col gap-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-inherit no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_8px_20px_rgba(15,118,110,0.12)]" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(site.description || "") + '" data-site-id="' + esc(site.id) + '" data-votable="1" data-analytics-section="all" data-analytics-position="' + position + '">' +
       badge +
-      '<div class="flex items-center gap-1.5' + pad + '"><p class="m-0 min-w-0 truncate text-sm font-bold">' + esc(site.name) + '</p><span data-slot="status" class="ml-auto shrink-0"></span></div>' +
+      '<div class="flex items-center gap-1.5' + pad + '">' + icon + '<p class="m-0 min-w-0 truncate text-sm font-bold">' + esc(site.name) + '</p><span data-slot="status" class="ml-auto shrink-0"></span></div>' +
       '<div data-slot="vote"></div><div data-slot="monitor"></div></a>';
   }
 
